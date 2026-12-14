@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexStock | Professional Financial Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: { 900: '#0B0F19', 800: '#111827', 700: '#1F2937' },
+            bull: '#10B981',
+            bear: '#EF4444',
+            brand: '#3B82F6'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand selection:text-white">
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand to-cyan-500 flex items-center justify-center font-bold text-xl shadow-lg shadow-blue-500/20">
+          <i class="fa-solid fa-chart-line text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-black text-lg tracking-wider text-white flex items-center gap-1.5">
+            APEX<span class="text-brand">STOCK</span>
+          </h1>
+          <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Terminal Edition</p>
+        </div>
+      </div>
+
+      <div class="relative flex-1 max-w-md hidden md:block">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input id="searchInput" type="text" placeholder="Search ticker (e.g. AAPL, TSLA, NVDA)..." 
+               class="w-full bg-slate-800/80 text-sm rounded-lg pl-10 pr-4 py-2 border border-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand text-slate-200 placeholder-slate-500 transition" />
+        <div id="searchResults" class="absolute left-0 right-0 top-12 bg-slate-800 border border-slate-700 rounded-lg shadow-2xl hidden z-50 overflow-hidden divide-y divide-slate-700"></div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="refreshBtn" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-600 transition title='Refresh Data'">
+          <i class="fa-solid fa-rotate text-sm"></i>
+        </button>
+        <button id="addWatchlistHeaderBtn" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-brand hover:bg-blue-600 text-white transition shadow-sm">
+          <i class="fa-solid fa-plus"></i>
+          <span>Watchlist</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <section class="lg:col-span-3 space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3">
+            <h2 id="stockSymbol" class="text-2xl font-black text-white">AAPL</h2>
+            <span id="stockName" class="text-sm text-slate-400 font-medium">Apple Inc.</span>
+          </div>
+          <div class="flex items-baseline gap-3 mt-2">
+            <span id="stockPrice" class="text-4xl font-extrabold text-white tracking-tight">$0.00</span>
+            <span id="stockChange" class="text-sm font-semibold flex items-center gap-1 text-bull">
+              <i class="fa-solid fa-arrow-trend-up"></i> +0.00 (+0.00%)
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 bg-slate-800/80 p-1.5 rounded-lg border border-slate-700 self-start md:self-auto">
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-white transition" data-period="1d">1D</button>
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-white transition" data-period="5d">5D</button>
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded bg-brand text-white shadow transition active" data-period="1mo">1M</button>
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-white transition" data-period="6mo">6M</button>
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-white transition" data-period="1y">1Y</button>
+          <button class="timeframe-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-white transition" data-period="5y">5Y</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Day Range</p>
+          <p id="dayRange" class="text-base font-bold text-slate-200 mt-1">$0.00 - $0.00</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">52W Range</p>
+          <p id="yearRange" class="text-base font-bold text-slate-200 mt-1">$0.00 - $0.00</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Volume</p>
+          <p id="stockVolume" class="text-base font-bold text-slate-200 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">RSI (14)</p>
+          <p id="stockRSI" class="text-base font-bold text-brand mt-1">--</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-chart-candlestick text-brand"></i>
+            <span class="text-sm font-semibold text-slate-200">Price Action & Overlays</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700 transition">
+              <input type="checkbox" id="toggleSma20" class="accent-brand rounded" checked />
+              <span class="text-amber-400 font-medium">SMA 20</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700 transition">
+              <input type="checkbox" id="toggleSma50" class="accent-brand rounded" />
+              <span class="text-purple-400 font-medium">SMA 50</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-700 transition">
+              <input type="checkbox" id="toggleBB" class="accent-brand rounded" />
+              <span class="text-cyan-400 font-medium">Bollinger Bands</span>
+            </label>
+          </div>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="mainPriceChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+          <span class="text-xs font-semibold uppercase text-slate-400">RSI & Momentum Subchart</span>
+          <span class="text-[11px] text-slate-500">Overbought: 70 | Oversold: 30</span>
+        </div>
+        <div class="relative h-32 w-full">
+          <canvas id="rsiChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <aside class="space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-brand"></i>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Watchlist</h3>
+          </div>
+          <span id="watchlistCount" class="text-xs font-semibold bg-slate-800 px-2 py-0.5 rounded text-slate-400">0</span>
+        </div>
+        <div class="flex gap-2 mb-4">
+          <input id="newWatchlistSymbol" type="text" placeholder="Ticker..." class="w-full bg-slate-800 text-xs px-3 py-2 rounded border border-slate-700 text-white uppercase focus:outline-none focus:border-brand" />
+          <button id="addWatchlistBtn" class="bg-brand hover:bg-blue-600 text-white px-3 py-2 rounded text-xs font-bold transition">
+            Add
+          </button>
+        </div>
+        <div id="watchlistContainer" class="space-y-2 max-h-[580px] overflow-y-auto pr-1">
+          <div class="p-4 text-center text-xs text-slate-500">Loading Watchlist...</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
+    ApexStock Dashboard &bull; Live market analytics engine &bull; Powered by Flask & Chart.js
+  </footer>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
